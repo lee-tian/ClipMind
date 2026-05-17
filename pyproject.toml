@@ -1,0 +1,19 @@
+[project]
+name = "clipmind"
+version = "0.1.0"
+description = "Obsidian media downloader and WhisperX transcription workflow."
+requires-python = ">=3.12"
+dependencies = [
+    "pywebview>=5.0",
+    "whisperx",
+]
+
+[project.scripts]
+clipmind = "clipmind.cli:main"
+clipmind-gui = "clipmind.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+clipmind = ["gui.html"]

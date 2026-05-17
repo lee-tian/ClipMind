@@ -1,0 +1,101 @@
+{
+    "root": "/Users/emily/Downloads",
+    "folder_name": "自媒体视频下载",
+    "download": true,
+    "douyin_platform": true,
+    "tiktok_platform": false,
+    "cookie": "enter_pc_once=1; UIFID_TEMP=c28de8733f1ee511ccb0564a01187da29dead71fe4bbd42555f601f82dee5714579448e5bf0019e48f6405168824d7f80aca3015aea9196aba717a9f212af033afdfed8ea9ebd6038c1b0eaf4d4d4cf4; hevc_supported=true; fpk1=U2FsdGVkX1+c4oDrNzaqO6v4ctpz+ZNSAaqF7Sx732KNpLrPHQemat+dldxXlQFWq9snlmzHqzL0L5TNrjXBHA==; fpk2=02379953b93cd223243db09f1dd4e5b9; bd_ticket_guard_client_web_domain=2; s_v_web_id=verify_mncumqku_Rps5DWLC_kYsn_4C4l_Bit9_l74kWuDYwvzP; passport_csrf_token=f99bb00a8b771e17737f04e7732e0336; passport_csrf_token_default=f99bb00a8b771e17737f04e7732e0336; __tea_cache_tokens_1243={%22web_id%22:%227624963755257202212%22%2C%22user_unique_id%22:%227624963755257202212%22%2C%22timestamp%22:1775325230333%2C%22_type_%22:%22default%22}; __ac_signature=_02B4Z6wo00f01iif2wQAAIDAGwotRsFZqCoov9-AAOQM7d; UIFID=c28de8733f1ee511ccb0564a01187da29dead71fe4bbd42555f601f82dee5714bf586ad4664c67dde211c2ad2136736fb3bcc10d605f88d42feea7b350d0eab68dac9523e1a0cbc6ee4cb91bb573f398dc9be5121b8306469e16ffeb0a38051a5d7f60e73cbce77fee3f244cce7f60afd0449c54b978ca51229a5d0a39cdba0b47918b781ed04b2997c0bed60f92189a4086ca42be760bafca61f139a40a528a; device_web_cpu_core=8; device_web_memory_size=8; dy_swidth=1920; dy_sheight=1080; stream_recommend_feed_params=%22%7B%5C%22cookie_enabled%5C%22%3Atrue%2C%5C%22screen_width%5C%22%3A1920%2C%5C%22screen_height%5C%22%3A1080%2C%5C%22browser_online%5C%22%3Atrue%2C%5C%22cpu_core_num%5C%22%3A8%2C%5C%22device_memory%5C%22%3A8%2C%5C%22downlink%5C%22%3A10%2C%5C%22effective_type%5C%22%3A%5C%224g%5C%22%2C%5C%22round_trip_time%5C%22%3A100%7D%22; strategyABtestKey=%221775850897.997%22; is_dash_user=1; passport_mfa_token=CjcogC%2FsqMWCowGQXZc4Apc8UA41aV7xgaz8YRpG0hxDs8PnaXxt%2FiGel9yCLJVO1%2BG9qBZjmrU5GkoKPAAAAAAAAAAAAABQSQsP%2BsycyvijCVe6QArzoGmOmkpzi1lpjaw9vgIu037VH62lZ3IkimM6MbBmCEkiBxDYvY4OGPax0WwgAiIBA27QEis%3D; d_ticket=42b84cab58f5e2028a3e5e89c22ad343bb18d; passport_assist_user=CkED1c7DAZSk_vI9Jejz7pJKmsL0PC1O5YHifCskGu7LhYnLWnQmSzF3OGVZIEesdvRwkaHTBe8GBFZMSVsoIPY7zBpKCjwAAAAAAAAAAAAAUEnHrGt6ELAcfQX_Cyf4RHPwBnXYDSrqV3SKrrv_HPhjE31l0EfHuQGAKswlFvpwFYEQv7yODhiJr9ZUIAEiAQMQkf80; n_mh=hZq1hetcLrqZd6EdUR5OscdmVl-LWrJTXzR8yVR-f0o; sid_guard=8c21bd13e8980c482afefdece197dc6a%7C1775850946%7C5184000%7CTue%2C+09-Jun-2026+19%3A55%3A46+GMT; uid_tt=6cb9edd4a92254241d631b8b9bbaf5a2; uid_tt_ss=6cb9edd4a92254241d631b8b9bbaf5a2; sid_tt=8c21bd13e8980c482afefdece197dc6a; sessionid=8c21bd13e8980c482afefdece197dc6a; sessionid_ss=8c21bd13e8980c482afefdece197dc6a; session_tlb_tag=sttt%7C1%7CjCG9E-iYDEgq_v3s4Zfcav_________UyDL-SvbDY_xjlO2WW_H-4XU1LGF0_VNIPCHWqCCeaxE%3D; is_staff_user=false; has_biz_token=false; sid_ucp_v1=1.0.0-KDhhODRkYWIzNTA3Zjk3M2NmNTQ5Yjg3MDE1ZjcyOGQxMGUxNzQ1OTYKIQi4wpCfg43QAhDCq-XOBhjvMSAMMNSFjYQGOAdA9AdIBBoCaGwiIDhjMjFiZDEzZTg5ODBjNDgyYWZlZmRlY2UxOTdkYzZh; ssid_ucp_v1=1.0.0-KDhhODRkYWIzNTA3Zjk3M2NmNTQ5Yjg3MDE1ZjcyOGQxMGUxNzQ1OTYKIQi4wpCfg43QAhDCq-XOBhjvMSAMMNSFjYQGOAdA9AdIBBoCaGwiIDhjMjFiZDEzZTg5ODBjNDgyYWZlZmRlY2UxOTdkYzZh; _bd_ticket_crypt_doamin=2; _bd_ticket_crypt_cookie=f37c4443a88b91c229a8a8d12ffe7887; __security_mc_1_s_sdk_sign_data_key_web_protect=89a0adaf-47f3-8d29; __security_mc_1_s_sdk_cert_key=3b5d8a4f-4585-b27d; __security_mc_1_s_sdk_crypt_sdk=689a5593-44e4-a9f8; __security_server_data_status=1; login_time=1775850946578; DiscoverFeedExposedAd=%7B%7D; SelfTabRedDotControl=%5B%5D; home_can_add_dy_2_desktop=%221%22; publish_badge_show_info=%220%2C0%2C0%2C1775850949003%22; bd_ticket_guard_client_data=eyJiZC10aWNrZXQtZ3VhcmQtdmVyc2lvbiI6MiwiYmQtdGlja2V0LWd1YXJkLWl0ZXJhdGlvbi12ZXJzaW9uIjoxLCJiZC10aWNrZXQtZ3VhcmQtcmVlLXB1YmxpYy1rZXkiOiJCSDVZeGwvV2hCcVp5NWttTnJXQXdYdzg2YnBWKzVQY3o3WUErTURjdHB1ZXk4WkhvdWFTK3pweFkwdW1jVUpySUYrMWcrQlBqYzFaRExyWDE5UHVFUkU9IiwiYmQtdGlja2V0LWd1YXJkLXdlYi12ZXJzaW9uIjoyfQ%3D%3D; odin_tt=2b1e36cee1a2ca4d01e2e4f49e1af950e5eca97a32196d2f8949ab96b7e0f416dc6c2cb0b3ffb5ec0a56a0f7c5f6a308cfba6b1ba321b6326bd5fe04e8aa0e12; ttwid=1%7C8mHY0y5Epl3AZYvS1V5kXTf4J_KZ6H-tca-2lO05P4E%7C1775850950%7Cf21071b877d96efbb613dd0d08f51544b941c6b121fadae712bb303798244afb; biz_trace_id=08137a6f; bd_ticket_guard_client_data_v2=eyJyZWVfcHVibGljX2tleSI6IkJINVl4bC9XaEJxWnk1a21OcldBd1h3ODZicFYrNVBjejdZQStNRGN0cHVleThaSG91YVMrenB4WTB1bWNVSnJJRisxZytCUGpjMVpETHJYMTlQdUVSRT0iLCJ0c19zaWduIjoidHMuMi5lMWNhNTBlMzhmOGYwZTJkYWRiZWI5YzAzNTExZmZhZTNlNGU4YTgzNWVmMDdmNzJmZTc1ZjJiMDNhMWZlMjg2YzRmYmU4N2QyMzE5Y2YwNTMxODYyNGNlZGExNDkxMWNhNDA2ZGVkYmViZWRkYjJlMzBmY2U4ZDRmYTAyNTc1ZCIsInJlcV9jb250ZW50Ijoic2VjX3RzIiwicmVxX3NpZ24iOiJFNmhqSzVESmVKaVppU05OTHF3TWxrM0RzTEg0NUJHeVltSVlaN0pqZmZvPSIsInNlY190cyI6IiM4aEN2aXpMRGFja2NCYnB1WjB3SCtYVHdoMzlBdHNnT2dlbk9QVWdLV1VkNHozWHI4aHd2UGdUM0h5OU8ifQ%3D%3D; volume_info=%7B%22isUserMute%22%3Afalse%2C%22isMute%22%3Afalse%2C%22volume%22%3A0.5%7D; download_guide=%222%2F20260410%2F0%22; playRecommendGuideTagCount=1; totalRecommendGuideTagCount=1; IsDouyinActive=false",
+    "accounts_urls": [
+        {
+            "mark": "",
+            "url": "",
+            "tab": "",
+            "earliest": "",
+            "latest": "",
+            "enable": true
+        }
+    ],
+    "accounts_urls_tiktok": [
+        {
+            "mark": "",
+            "url": "",
+            "tab": "",
+            "earliest": "",
+            "latest": "",
+            "enable": true
+        }
+    ],
+    "mix_urls": [
+        {
+            "mark": "",
+            "url": "",
+            "enable": true
+        }
+    ],
+    "mix_urls_tiktok": [
+        {
+            "mark": "",
+            "url": "",
+            "enable": true
+        }
+    ],
+    "owner_url": {
+        "mark": "",
+        "url": "",
+        "uid": "",
+        "sec_uid": "",
+        "nickname": ""
+    },
+    "owner_url_tiktok": null,
+    "name_format": "create_time type nickname desc",
+    "desc_length": 64,
+    "name_length": 128,
+    "date_format": "%Y-%m-%d %H:%M:%S",
+    "split": "-",
+    "folder_mode": false,
+    "music": false,
+    "truncate": 50,
+    "storage_format": "",
+    "cookie_tiktok": "",
+    "dynamic_cover": false,
+    "static_cover": false,
+    "proxy": "",
+    "proxy_tiktok": "",
+    "twc_tiktok": "",
+    "max_size": 0,
+    "chunk": 2097152,
+    "timeout": 10,
+    "max_retry": 5,
+    "max_pages": 0,
+    "run_command": "",
+    "ffmpeg": "",
+    "live_qualities": "",
+    "browser_info": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36",
+        "pc_libra_divert": "Windows",
+        "browser_language": "zh-CN",
+        "browser_platform": "Win32",
+        "browser_name": "Chrome",
+        "browser_version": "139.0.0.0",
+        "engine_name": "Blink",
+        "engine_version": "139.0.0.0",
+        "os_name": "Windows",
+        "os_version": "10",
+        "webid": ""
+    },
+    "browser_info_tiktok": {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36",
+        "app_language": "zh-Hans",
+        "browser_language": "zh-CN",
+        "browser_name": "Mozilla",
+        "browser_platform": "Win32",
+        "browser_version": "5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36",
+        "language": "zh-Hans",
+        "os": "windows",
+        "priority_region": "US",
+        "region": "US",
+        "tz_name": "Asia/Shanghai",
+        "webcast_language": "zh-Hans",
+        "device_id": ""
+    }
+}

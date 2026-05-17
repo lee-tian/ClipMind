@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ClipMind</title>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="masthead">
+        <div>
+          <h1>ClipMind Workflow</h1>
+          <p>Automated media sync and WhisperX transcription for Obsidian.</p>
+        </div>
+      </header>
+
+      <section class="panel controls-panel" aria-label="Workflow controls">
+        <label class="field-label" for="target-path">Target Directory</label>
+        <div class="path-row">
+          <input id="target-path" type="text" placeholder="/Users/username/Documents/Obsidian Vault/..." />
+          <button id="btn-browse" type="button" class="button secondary" title="Choose folder">
+            <span aria-hidden="true">📁</span>
+            Browse
+          </button>
+        </div>
+
+        <div class="action-grid">
+          <button id="btn-download" type="button" class="button primary">
+            <span aria-hidden="true">↓</span>
+            <span>1. Download Videos</span>
+          </button>
+          <button id="btn-transcribe" type="button" class="button success">
+            <span aria-hidden="true">▸</span>
+            <span>2. Transcribe Videos</span>
+          </button>
+        </div>
+
+        <div class="action-grid single">
+          <button id="btn-all" type="button" class="button accent">
+            <span aria-hidden="true">⚡</span>
+            <span>Auto: Download & Transcribe</span>
+          </button>
+          <button id="btn-stop" type="button" class="button danger hidden">
+            <span aria-hidden="true">■</span>
+            <span>Stop Task</span>
+          </button>
+        </div>
+
+        <label class="advanced-row">
+          <input id="chk-force" type="checkbox" />
+          <span>
+            <strong>Advanced: Force Overwrite</strong>
+            <small>Re-download and re-transcribe, replacing existing files.</small>
+          </span>
+        </label>
+
+        <div id="progress-container" class="progress-container hidden" aria-live="polite">
+          <div class="progress-header">
+            <span id="progress-text">Preparing...</span>
+            <span id="progress-percentage">0%</span>
+          </div>
+          <div class="progress-bar">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel settings-panel" aria-label="Downloader settings">
+        <div class="section-heading">
+          <div>
+            <h2>Downloader Cookies</h2>
+            <p>Paste browser cookies for Xiaohongshu and Douyin without editing settings files.</p>
+          </div>
+          <button id="btn-refresh-settings" type="button" class="button secondary compact" title="Refresh cookie status">
+            Refresh
+          </button>
+        </div>
+
+        <div class="settings-grid">
+          <label class="cookie-field" for="xhs-cookie">
+            <span>
+              Xiaohongshu cookie
+              <small id="xhs-cookie-status">Checking...</small>
+            </span>
+            <textarea id="xhs-cookie" rows="4" placeholder="Paste xiaohongshu.com cookie here"></textarea>
+          </label>
+
+          <label class="cookie-field" for="douyin-cookie">
+            <span>
+              Douyin cookie
+              <small id="douyin-cookie-status">Checking...</small>
+            </span>
+            <textarea id="douyin-cookie" rows="4" placeholder="Paste douyin.com cookie here"></textarea>
+          </label>
+        </div>
+
+        <div class="settings-actions">
+          <button id="btn-save-cookies" type="button" class="button primary">Save Cookies</button>
+          <span id="settings-message" class="settings-message" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <section id="terminal" class="terminal" aria-label="Task log">
+        <div class="muted-line">&gt; System initialized. Ready to process.</div>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
