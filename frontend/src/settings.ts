@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { initI18n, setLanguage, applyTranslations, t, type Language } from "./i18n";
 import "./style.css";
 
 type DownloaderSettingsStatus = {
@@ -6,25 +7,36 @@ type DownloaderSettingsStatus = {
   douyinConfigured: boolean;
 };
 
-const btnRefreshSettings = document.querySelector<HTMLButtonElement>("#btn-refresh-settings")!;
 const btnSaveCookies = document.querySelector<HTMLButtonElement>("#btn-save-cookies")!;
 const xhsCookie = document.querySelector<HTMLTextAreaElement>("#xhs-cookie")!;
 const douyinCookie = document.querySelector<HTMLTextAreaElement>("#douyin-cookie")!;
 const xhsCookieStatus = document.querySelector<HTMLElement>("#xhs-cookie-status")!;
 const douyinCookieStatus = document.querySelector<HTMLElement>("#douyin-cookie-status")!;
 const settingsMessage = document.querySelector<HTMLElement>("#settings-message")!;
+const languageSelect = document.querySelector<HTMLSelectElement>("#language-select")!;
 
 const cookieInputs = [xhsCookie, douyinCookie];
 
 function renderSettingsStatus(status: DownloaderSettingsStatus) {
-  xhsCookieStatus.textContent = status.xhsConfigured ? "Configured" : "Not set";
-  douyinCookieStatus.textContent = status.douyinConfigured ? "Configured" : "Not set";
+  const configured = t().configured;
+  const notSet = t().notSet;
+  xhsCookieStatus.textContent = status.xhsConfigured ? configured : notSet;
+  douyinCookieStatus.textContent = status.douyinConfigured ? configured : notSet;
 }
 
 function setFormEnabled(enabled: boolean) {
   btnSaveCookies.disabled = !enabled;
   for (const input of cookieInputs) {
     input.disabled = !enabled;
+  }
+}
+
+async function loadSettings() {
+  try {
+    const settings = await invoke<{ language: Language }>("get_app_settings");
+    languageSelect.value = settings.language;
+  } catch {
+    languageSelect.value = "system";
   }
 }
 
@@ -35,7 +47,7 @@ async function refreshSettingsStatus() {
     renderSettingsStatus(status);
     setFormEnabled(true);
   } catch (error) {
-    settingsMessage.textContent = `Failed to read settings: ${String(error)}`;
+    settingsMessage.textContent = `${t().failedToReadSettings}: ${String(error)}`;
   }
 }
 
@@ -44,12 +56,12 @@ async function saveCookies() {
   const douyin = douyinCookie.value.trim();
 
   if (!xhs && !douyin) {
-    settingsMessage.textContent = "Paste at least one cookie before saving.";
+    settingsMessage.textContent = t().pasteAtLeastOneCookie;
     return;
   }
 
   setFormEnabled(false);
-  settingsMessage.textContent = "Saving...";
+  settingsMessage.textContent = t().saving;
 
   try {
     const status = await invoke<DownloaderSettingsStatus>("save_downloader_cookies", {
@@ -61,7 +73,7 @@ async function saveCookies() {
     renderSettingsStatus(status);
     xhsCookie.value = "";
     douyinCookie.value = "";
-    settingsMessage.textContent = "Saved. New workflow runs will use the updated cookies.";
+    settingsMessage.textContent = t().cookiesSaved;
   } catch (error) {
     settingsMessage.textContent = String(error);
   } finally {
@@ -69,7 +81,19 @@ async function saveCookies() {
   }
 }
 
-btnRefreshSettings.addEventListener("click", () => void refreshSettingsStatus());
+async function onLanguageChange() {
+  const newLang = languageSelect.value as Language;
+  await setLanguage(newLang);
+}
+
+languageSelect.addEventListener("change", () => void onLanguageChange());
 btnSaveCookies.addEventListener("click", () => void saveCookies());
 
-void refreshSettingsStatus();
+async function init() {
+  await initI18n();
+  applyTranslations();
+  await loadSettings();
+  await refreshSettingsStatus();
+}
+
+void init();

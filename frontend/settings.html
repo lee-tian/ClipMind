@@ -6,48 +6,62 @@
     <title>ClipMind Settings</title>
   </head>
   <body>
-    <main class="app-shell settings-shell">
+    <main class="settings-shell">
       <header class="masthead compact-masthead">
         <div>
-          <h1>Settings</h1>
-          <p>Configure app-wide downloader access.</p>
+          <h1 data-i18n="settings">Settings</h1>
+          <p data-i18n="settingsDescription">Configure app-wide downloader access.</p>
         </div>
       </header>
 
-      <section class="panel settings-panel" aria-label="Downloader settings">
-        <div class="section-heading">
-          <div>
-            <h2>Downloader Cookies</h2>
-            <p>Paste browser cookies for Xiaohongshu and Douyin without editing settings files.</p>
+      <div class="settings-content">
+        <section class="settings-section" aria-label="Language settings">
+          <h2 data-i18n="general">General</h2>
+          <div class="settings-group">
+            <div class="settings-row">
+              <div class="settings-row-copy">
+                <span class="settings-row-title" data-i18n="language">Language</span>
+                <span class="settings-row-detail" data-i18n="languageDescription">Choose your preferred language.</span>
+              </div>
+              <select id="language-select" class="settings-select">
+                <option value="system" data-i18n="followSystem">Follow System</option>
+                <option value="en" data-i18n="english">English</option>
+                <option value="zh" data-i18n="chinese">中文</option>
+              </select>
+            </div>
           </div>
-          <button id="btn-refresh-settings" type="button" class="button secondary compact" title="Refresh cookie status">
-            Refresh
-          </button>
-        </div>
+        </section>
 
-        <div class="settings-grid">
-          <label class="cookie-field" for="xhs-cookie">
-            <span>
-              Xiaohongshu cookie
-              <small id="xhs-cookie-status">Checking...</small>
-            </span>
-            <textarea id="xhs-cookie" rows="5" placeholder="Paste xiaohongshu.com cookie here"></textarea>
-          </label>
+        <section class="settings-section" aria-label="Downloader settings">
+          <div class="settings-section-header">
+            <h2 data-i18n="downloaderCookies">Downloader Cookies</h2>
+          </div>
+          <p class="settings-section-description" data-i18n="downloaderCookiesDescription">Paste browser cookies for Xiaohongshu and Douyin without editing settings files.</p>
 
-          <label class="cookie-field" for="douyin-cookie">
-            <span>
-              Douyin cookie
-              <small id="douyin-cookie-status">Checking...</small>
-            </span>
-            <textarea id="douyin-cookie" rows="5" placeholder="Paste douyin.com cookie here"></textarea>
-          </label>
-        </div>
+          <div class="settings-group">
+            <label class="cookie-row" for="xhs-cookie">
+              <span class="cookie-row-header">
+                <span class="settings-row-title" data-i18n="xiaohongshuCookie">Xiaohongshu cookie</span>
+                <small id="xhs-cookie-status" class="status-badge">Checking...</small>
+              </span>
+              <textarea id="xhs-cookie" rows="4" data-i18n-placeholder="pasteXiaohongshuCookie" placeholder="Paste xiaohongshu.com cookie here"></textarea>
+            </label>
 
-        <div class="settings-actions">
-          <button id="btn-save-cookies" type="button" class="button primary">Save Cookies</button>
-          <span id="settings-message" class="settings-message" aria-live="polite"></span>
-        </div>
-      </section>
+            <label class="cookie-row" for="douyin-cookie">
+              <span class="cookie-row-header">
+                <span class="settings-row-title" data-i18n="douyinCookie">Douyin cookie</span>
+                <small id="douyin-cookie-status" class="status-badge">Checking...</small>
+              </span>
+              <textarea id="douyin-cookie" rows="4" data-i18n-placeholder="pasteDouyinCookie" placeholder="Paste douyin.com cookie here"></textarea>
+            </label>
+          </div>
+
+          <div class="settings-actions">
+            <span id="settings-message" class="settings-message" aria-live="polite"></span>
+            <button id="btn-save-cookies" type="button" class="button primary settings-save" data-i18n="saveCookies">Save Cookies</button>
+          </div>
+        </section>
+      </div>
     </main>
 
     <script type="module" src="/src/settings.ts"></script>

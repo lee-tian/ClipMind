@@ -9,54 +9,54 @@
     <main class="app-shell">
       <header class="masthead">
         <div>
-          <h1>ClipMind Workflow</h1>
+          <h1 data-i18n="appTitle">ClipMind Workflow</h1>
           <p>Automated media sync and WhisperX transcription for Obsidian.</p>
         </div>
       </header>
 
       <section class="panel controls-panel" aria-label="Workflow controls">
-        <label class="field-label" for="target-path">Target Directory</label>
+        <label class="field-label" for="target-path" data-i18n="selectDirectory">Target Directory</label>
         <div class="path-row">
-          <input id="target-path" type="text" placeholder="/Users/username/Documents/Obsidian Vault/..." />
-          <button id="btn-browse" type="button" class="button secondary" title="Choose folder">
+          <input id="target-path" type="text" data-i18n-placeholder="directoryPlaceholder" placeholder="/Users/username/Documents/Obsidian Vault/..." />
+          <button id="btn-browse" type="button" class="button secondary" data-i18n-title="chooseFolder">
             <span aria-hidden="true">📁</span>
-            Browse
+            <span data-i18n="browse">Browse</span>
           </button>
         </div>
 
         <div class="action-grid">
           <button id="btn-download" type="button" class="button primary">
             <span aria-hidden="true">↓</span>
-            <span>1. Download Videos</span>
+            <span data-i18n="download">1. Download Videos</span>
           </button>
           <button id="btn-transcribe" type="button" class="button success">
             <span aria-hidden="true">▸</span>
-            <span>2. Transcribe Videos</span>
+            <span data-i18n="transcribe">2. Transcribe Videos</span>
           </button>
         </div>
 
         <div class="action-grid single">
           <button id="btn-all" type="button" class="button accent">
             <span aria-hidden="true">⚡</span>
-            <span>Auto: Download & Transcribe</span>
+            <span data-i18n="all">Auto: Download & Transcribe</span>
           </button>
           <button id="btn-stop" type="button" class="button danger hidden">
             <span aria-hidden="true">■</span>
-            <span>Stop Task</span>
+            <span data-i18n="stop">Stop Task</span>
           </button>
         </div>
 
         <label class="advanced-row">
           <input id="chk-force" type="checkbox" />
           <span>
-            <strong>Advanced: Force Overwrite</strong>
+            <strong data-i18n="forceMode">Advanced: Force Overwrite</strong>
             <small>Re-download and re-transcribe, replacing existing files.</small>
           </span>
         </label>
 
         <div id="progress-container" class="progress-container hidden" aria-live="polite">
           <div class="progress-header">
-            <span id="progress-text">Preparing...</span>
+            <span id="progress-text" data-i18n="working">Preparing...</span>
             <span id="progress-percentage">0%</span>
           </div>
           <div class="progress-bar">
@@ -66,7 +66,7 @@
       </section>
 
       <section id="terminal" class="terminal" aria-label="Task log">
-        <div class="muted-line">&gt; System initialized. Ready to process.</div>
+        <div class="muted-line" data-i18n="systemReady">&gt; System initialized. Ready to process.</div>
       </section>
     </main>
 

@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-shell";
 import { message, confirm } from "@tauri-apps/plugin-dialog";
+import { initI18n, applyTranslations, t, type Language } from "./i18n";
 import "./style.css";
 
 type TaskName = "download" | "transcribe" | "all";
@@ -51,7 +52,7 @@ function classForLog(message: string, level: string) {
 
 function setProgress(current: number, total: number, text: string) {
   progressContainer.classList.remove("hidden");
-  progressText.textContent = text || "Working...";
+  progressText.textContent = text || t().working;
 
   if (total > 0) {
     const pct = Math.max(0, Math.min(100, Math.round((current / total) * 100)));
@@ -87,20 +88,32 @@ async function browseFolder() {
       targetPathInput.value = selected;
     }
   } catch (error) {
-    appendLog(`Failed to choose folder: ${String(error)}`, "error");
+    appendLog(`${t().failedChooseFolder}: ${String(error)}`, "error");
+  }
+}
+
+function getTaskLabel(task: TaskName): string {
+  switch (task) {
+    case "download":
+      return t().download;
+    case "transcribe":
+      return t().transcribe;
+    case "all":
+      return t().all;
   }
 }
 
 async function startTask(task: TaskName) {
   const path = targetPathInput.value.trim();
   if (!path) {
-    appendLog("Please select a target directory first.", "error");
+    appendLog(t().pleaseSelectDirectory, "error");
     return;
   }
 
   setProcessing(true);
   const force = chkForce.checked;
-  appendLog(`> Starting ${task} task in: ${path}${force ? " (Force Mode)" : ""}`);
+  const taskLabel = getTaskLabel(task);
+  appendLog(`> Starting ${taskLabel} task in: ${path}${force ? t().forceModeSuffix : ""}`);
 
   try {
     await invoke("start_task", { task, path, force });
@@ -113,18 +126,18 @@ async function startTask(task: TaskName) {
 
 async function stopTask() {
   btnStop.disabled = true;
-  appendLog("Requesting task cancellation...", "warning");
+  appendLog(t().requestStop, "warning");
   try {
     await invoke("stop_task");
   } catch (error) {
-    appendLog(`Failed to stop task: ${String(error)}`, "error");
+    appendLog(`${t().failedToStop}: ${String(error)}`, "error");
     btnStop.disabled = false;
   }
 }
 
 async function checkForUpdates() {
   try {
-    appendLog("Checking for updates...", "info");
+    appendLog(t().checkingForUpdates, "info");
     const result = await invoke<{
       hasUpdate: boolean;
       currentVersion: string;
@@ -134,21 +147,21 @@ async function checkForUpdates() {
     }>("check_update");
 
     if (result.hasUpdate) {
-      appendLog(`Update available: ${result.latestVersion}`, "success");
-      appendLog(`Current version: ${result.currentVersion}`, "info");
+      appendLog(`${t().updateAvailable}: ${result.latestVersion}`, "success");
+      appendLog(`${t().version}: ${result.currentVersion}`, "info");
 
-      const shouldOpen = await confirm(
-        `A new version of ClipMind is available: ${result.latestVersion}\n\nYou are currently on ${result.currentVersion}.\n\nWould you like to open the download page?`,
-        { title: "Update Available", kind: "info" }
-      );
+      const msg = t().updateAvailableMessage
+        .replace("{latest}", result.latestVersion)
+        .replace("{current}", result.currentVersion);
+      const shouldOpen = await confirm(msg, { title: t().updateAvailableTitle, kind: "info" });
       if (shouldOpen) {
         await open(result.releaseUrl);
       }
     } else {
-      appendLog(`You are running the latest version (${result.currentVersion}).`, "success");
+      appendLog(`${t().upToDate} (${result.currentVersion}).`, "success");
     }
   } catch (error) {
-    appendLog(`Update check failed: ${String(error)}`, "warning");
+    appendLog(`${t().updateCheckFailed}: ${String(error)}`, "warning");
   }
 }
 
@@ -158,23 +171,21 @@ async function showVersionInfo() {
     const dataDir = await invoke<string>("get_data_dir");
     const logsDir = await invoke<string>("get_logs_dir");
     appendLog(`ClipMind v${version}`, "info");
-    appendLog(`Data directory: ${dataDir}`, "info");
-    appendLog(`Logs directory: ${logsDir}`, "info");
+    appendLog(`${t().dataDirectory}: ${dataDir}`, "info");
+    appendLog(`${t().logsDirectory}: ${logsDir}`, "info");
   } catch (error) {
-    appendLog(`Failed to get version info: ${String(error)}`, "error");
+    appendLog(`${t().failedGetVersionInfo}: ${String(error)}`, "error");
   }
 }
 
 async function showAboutDialog() {
   try {
     const version = await invoke<string>("get_app_version");
-    await message(
-      `ClipMind v${version}\n\nAutomated media sync and WhisperX transcription for Obsidian.`,
-      { title: "About ClipMind" }
-    );
+    const msg = t().aboutMessage.replace("{version}", version);
+    await message(msg, { title: t().aboutTitle });
   } catch {
     await message("ClipMind\n\nAutomated media sync and WhisperX transcription for Obsidian.", {
-      title: "About ClipMind",
+      title: t().aboutTitle,
     });
   }
 }
@@ -199,50 +210,65 @@ function handleTaskEvent(event: TaskEvent) {
     setProcessing(false);
     hideProgressSoon();
     appendLog(
-      event.success
-        ? "--- Task Completed Successfully ---"
-        : "--- Task Completed with Errors ---",
+      event.success ? t().taskCompleted : t().taskCompletedWithErrors,
       event.success ? "success" : "error",
     );
   }
 }
 
-void listen<TaskEvent>("clipmind://task-event", ({ payload }) => {
-  handleTaskEvent(payload);
-});
+// Initialize i18n and apply translations
+async function init() {
+  await initI18n();
+  applyTranslations();
 
-// Listen for menu events from Rust backend
-void listen<string>("menu-event", ({ payload }) => {
-  if (payload === "about") {
-    void showAboutDialog();
-  } else if (payload === "check-for-updates") {
-    void checkForUpdates();
-  }
-});
+  // Event listeners
+  void listen<TaskEvent>("clipmind://task-event", ({ payload }) => {
+    handleTaskEvent(payload);
+  });
 
-// Listen for auto-update notifications on startup
-void listen<{
-  hasUpdate: boolean;
-  currentVersion: string;
-  latestVersion: string;
-  releaseUrl: string;
-  releaseNotes: string;
-}>("update-available", async ({ payload }) => {
-  appendLog(`Update available: ${payload.latestVersion}`, "success");
+  // Listen for menu events from Rust backend
+  void listen<string>("menu-event", ({ payload }) => {
+    if (payload === "about") {
+      void showAboutDialog();
+    } else if (payload === "check-for-updates") {
+      void checkForUpdates();
+    }
+  });
 
-  const shouldOpen = await confirm(
-    `A new version of ClipMind is available: ${payload.latestVersion}\n\nYou are currently on ${payload.currentVersion}.\n\nWould you like to open the download page?`,
-    { title: "Update Available", kind: "info" }
-  );
-  if (shouldOpen) {
-    await open(payload.releaseUrl);
-  }
-});
+  // Listen for auto-update notifications on startup
+  void listen<{
+    hasUpdate: boolean;
+    currentVersion: string;
+    latestVersion: string;
+    releaseUrl: string;
+    releaseNotes: string;
+  }>("update-available", async ({ payload }) => {
+    appendLog(`${t().updateAvailable}: ${payload.latestVersion}`, "success");
 
-btnBrowse.addEventListener("click", browseFolder);
-btnDownload.addEventListener("click", () => void startTask("download"));
-btnTranscribe.addEventListener("click", () => void startTask("transcribe"));
-btnAll.addEventListener("click", () => void startTask("all"));
-btnStop.addEventListener("click", () => void stopTask());
+    const msg = t().updateAvailableMessage
+      .replace("{latest}", payload.latestVersion)
+      .replace("{current}", payload.currentVersion);
+    const shouldOpen = await confirm(msg, { title: t().updateAvailableTitle, kind: "info" });
+    if (shouldOpen) {
+      await open(payload.releaseUrl);
+    }
+  });
 
-void showVersionInfo();
+  // Listen for language changes to update dynamic content
+  window.addEventListener("language-changed", () => {
+    // Update progress text if visible
+    if (!progressContainer.classList.contains("hidden")) {
+      progressText.textContent = t().working;
+    }
+  });
+
+  btnBrowse.addEventListener("click", browseFolder);
+  btnDownload.addEventListener("click", () => void startTask("download"));
+  btnTranscribe.addEventListener("click", () => void startTask("transcribe"));
+  btnAll.addEventListener("click", () => void startTask("all"));
+  btnStop.addEventListener("click", () => void stopTask());
+
+  void showVersionInfo();
+}
+
+void init();

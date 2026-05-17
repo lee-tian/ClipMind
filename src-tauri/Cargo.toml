@@ -19,3 +19,4 @@ tauri-plugin-dialog = "2"
 tauri-plugin-process = "2"
 reqwest = { version = "0.12", features = ["json"] }
 tokio = { version = "1", features = ["rt-multi-thread"] }
+sys-locale = "0.3"

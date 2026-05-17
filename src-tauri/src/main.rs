@@ -10,6 +10,7 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+use sys_locale::get_locale;
 use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
 
 const TASK_EVENT: &str = "clipmind://task-event";
@@ -50,6 +51,12 @@ struct UpdateInfo {
     latest_version: String,
     release_url: String,
     release_notes: String,
+}
+
+#[derive(Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+struct AppSettings {
+    language: String, // "system" | "en" | "zh"
 }
 
 #[derive(Deserialize)]
@@ -420,6 +427,68 @@ fn get_logs_dir() -> String {
         .unwrap_or_else(|| "~/Library/Logs/ClipMind".to_string())
 }
 
+fn settings_path() -> PathBuf {
+    dirs::data_dir()
+        .unwrap_or_else(|| PathBuf::from("~/Library/Application Support".to_string()))
+        .join("ClipMind")
+        .join("settings.json")
+}
+
+#[tauri::command]
+fn get_app_settings() -> Result<AppSettings, String> {
+    let path = settings_path();
+    if !path.exists() {
+        return Ok(AppSettings {
+            language: "system".to_string(),
+        });
+    }
+    let contents = fs::read_to_string(&path)
+        .map_err(|e| format!("Failed to read settings: {e}"))?;
+    let settings: AppSettings = serde_json::from_str(&contents)
+        .map_err(|e| format!("Failed to parse settings: {e}"))?;
+    Ok(settings)
+}
+
+#[tauri::command]
+fn save_app_settings(app: AppHandle, settings: AppSettings) -> Result<(), String> {
+    // Validate language
+    if !["system", "en", "zh"].contains(&settings.language.as_str()) {
+        return Err(format!("Invalid language: {}", settings.language));
+    }
+
+    let path = settings_path();
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)
+            .map_err(|e| format!("Failed to create settings directory: {e}"))?;
+    }
+
+    let contents = serde_json::to_string_pretty(&settings)
+        .map_err(|e| format!("Failed to serialize settings: {e}"))?;
+    fs::write(&path, contents)
+        .map_err(|e| format!("Failed to write settings: {e}"))?;
+
+    // Rebuild menu with new language
+    rebuild_menu(&app)?;
+
+    // Emit language-changed event to all windows
+    let _ = app.emit("language-changed", settings.language.clone());
+
+    Ok(())
+}
+
+#[tauri::command]
+fn get_system_language() -> String {
+    get_locale()
+        .map(|l| {
+            if l.starts_with("zh") {
+                "zh".to_string()
+            } else {
+                "en".to_string()
+            }
+        })
+        .unwrap_or_else(|| "en".to_string())
+}
+
 #[tauri::command]
 async fn check_update() -> Result<UpdateInfo, String> {
     let current_version = option_env!("CARGO_PKG_VERSION").unwrap_or("0.0.0");
@@ -494,20 +563,60 @@ fn show_settings_window(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-fn build_menu(app: &AppHandle) -> Result<tauri::menu::Menu<tauri::Wry>, String> {
+fn get_menu_labels(lang: &str) -> MenuLabels {
+    match lang {
+        "zh" => MenuLabels {
+            app: "ClipMind",
+            about: "关于 ClipMind",
+            settings: "设置...",
+            check_updates: "检查更新...",
+            quit: "退出",
+            edit: "编辑",
+            window: "窗口",
+            minimize: "最小化",
+            close: "关闭",
+        },
+        _ => MenuLabels {
+            app: "ClipMind",
+            about: "About ClipMind",
+            settings: "Settings...",
+            check_updates: "Check for Updates...",
+            quit: "Quit",
+            edit: "Edit",
+            window: "Window",
+            minimize: "Minimize",
+            close: "Close",
+        },
+    }
+}
+
+struct MenuLabels {
+    app: &'static str,
+    about: &'static str,
+    settings: &'static str,
+    check_updates: &'static str,
+    quit: &'static str,
+    edit: &'static str,
+    window: &'static str,
+    minimize: &'static str,
+    close: &'static str,
+}
+
+fn build_menu(app: &AppHandle, lang: &str) -> Result<tauri::menu::Menu<tauri::Wry>, String> {
     use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
 
+    let labels = get_menu_labels(lang);
     let menu = Menu::new(app).map_err(|e| e.to_string())?;
 
     // App menu (macOS)
     #[cfg(target_os = "macos")]
     {
-        let app_menu = Submenu::new(app, "ClipMind", true).map_err(|e| e.to_string())?;
-        let about = MenuItem::with_id(app, "about", "About ClipMind", true, None::<&str>).map_err(|e| e.to_string())?;
-        let settings = MenuItem::with_id(app, "settings", "Settings...", true, Some("CmdOrCtrl+,")).map_err(|e| e.to_string())?;
-        let check_updates = MenuItem::with_id(app, "check_updates", "Check for Updates...", true, None::<&str>).map_err(|e| e.to_string())?;
+        let app_menu = Submenu::new(app, labels.app, true).map_err(|e| e.to_string())?;
+        let about = MenuItem::with_id(app, "about", labels.about, true, None::<&str>).map_err(|e| e.to_string())?;
+        let settings = MenuItem::with_id(app, "settings", labels.settings, true, Some("CmdOrCtrl+,")).map_err(|e| e.to_string())?;
+        let check_updates = MenuItem::with_id(app, "check_updates", labels.check_updates, true, None::<&str>).map_err(|e| e.to_string())?;
         let sep = PredefinedMenuItem::separator(app).map_err(|e| e.to_string())?;
-        let quit = PredefinedMenuItem::quit(app, None).map_err(|e| e.to_string())?;
+        let quit = MenuItem::with_id(app, "quit", labels.quit, true, Some("CmdOrCtrl+Q")).map_err(|e| e.to_string())?;
 
         app_menu.append(&about).map_err(|e| e.to_string())?;
         app_menu.append(&settings).map_err(|e| e.to_string())?;
@@ -517,7 +626,7 @@ fn build_menu(app: &AppHandle) -> Result<tauri::menu::Menu<tauri::Wry>, String> 
         menu.append(&app_menu).map_err(|e| e.to_string())?;
 
         // Edit menu
-        let edit_menu = Submenu::new(app, "Edit", true).map_err(|e| e.to_string())?;
+        let edit_menu = Submenu::new(app, labels.edit, true).map_err(|e| e.to_string())?;
         edit_menu.append(&PredefinedMenuItem::undo(app, None).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
         edit_menu.append(&PredefinedMenuItem::redo(app, None).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
         edit_menu.append(&PredefinedMenuItem::separator(app).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
@@ -528,13 +637,39 @@ fn build_menu(app: &AppHandle) -> Result<tauri::menu::Menu<tauri::Wry>, String> 
         menu.append(&edit_menu).map_err(|e| e.to_string())?;
 
         // Window menu
-        let window_menu = Submenu::new(app, "Window", true).map_err(|e| e.to_string())?;
-        window_menu.append(&PredefinedMenuItem::minimize(app, None).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-        window_menu.append(&PredefinedMenuItem::close_window(app, None).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        let window_menu = Submenu::new(app, labels.window, true).map_err(|e| e.to_string())?;
+        window_menu.append(&PredefinedMenuItem::minimize(app, Some(labels.minimize)).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        window_menu.append(&PredefinedMenuItem::close_window(app, Some(labels.close)).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
         menu.append(&window_menu).map_err(|e| e.to_string())?;
     }
 
     Ok(menu)
+}
+
+fn get_effective_language(settings_lang: &str) -> String {
+    if settings_lang == "system" {
+        get_locale()
+            .map(|l| {
+                if l.starts_with("zh") {
+                    "zh".to_string()
+                } else {
+                    "en".to_string()
+                }
+            })
+            .unwrap_or_else(|| "en".to_string())
+    } else {
+        settings_lang.to_string()
+    }
+}
+
+fn rebuild_menu(app: &AppHandle) -> Result<(), String> {
+    let settings = get_app_settings().unwrap_or(AppSettings {
+        language: "system".to_string(),
+    });
+    let lang = get_effective_language(&settings.language);
+    let menu = build_menu(app, &lang)?;
+    app.set_menu(menu).map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 fn main() {
@@ -554,11 +689,20 @@ fn main() {
             get_app_version,
             get_data_dir,
             get_logs_dir,
+            get_app_settings,
+            save_app_settings,
+            get_system_language,
             check_update,
         ])
         .setup(|app| {
             let handle = app.handle().clone();
-            let menu = build_menu(&handle)?;
+
+            // Load language setting for menu
+            let settings = get_app_settings().unwrap_or(AppSettings {
+                language: "system".to_string(),
+            });
+            let lang = get_effective_language(&settings.language);
+            let menu = build_menu(&handle, &lang)?;
             app.set_menu(menu).map_err(|e| e.to_string())?;
 
             app.on_menu_event(move |app, event| {
@@ -571,6 +715,9 @@ fn main() {
                     }
                     "check_updates" => {
                         let _ = app.emit("menu-event", "check-for-updates");
+                    }
+                    "quit" => {
+                        std::process::exit(0);
                     }
                     _ => {}
                 }
