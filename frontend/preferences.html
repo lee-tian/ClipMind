@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Preferences</title>
+    <link rel="stylesheet" href="./src/style.css" />
+    <style>
+      body {
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .prefs-shell {
+        padding: 24px;
+      }
+      .prefs-header {
+        margin-bottom: 20px;
+      }
+      .prefs-header h1 {
+        margin: 0 0 4px;
+        font-size: 18px;
+        color: var(--text);
+      }
+      .prefs-header p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .prefs-section {
+        padding: 16px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--panel);
+      }
+      .version-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .version-info {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .version-label {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text);
+      }
+      .version-value {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .update-status {
+        margin-top: 12px;
+        padding: 10px 12px;
+        border-radius: 6px;
+        font-size: 13px;
+        display: none;
+      }
+      .update-status.visible {
+        display: block;
+      }
+      .update-status.success {
+        background: rgba(16, 185, 129, 0.1);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        color: #86efac;
+      }
+      .update-status.info {
+        background: rgba(59, 130, 246, 0.1);
+        border: 1px solid rgba(59, 130, 246, 0.3);
+        color: #93c5fd;
+      }
+      .update-status.error {
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        color: #fca5a5;
+      }
+      .update-actions {
+        margin-top: 10px;
+        display: flex;
+        gap: 8px;
+      }
+      .button.small {
+        min-height: 32px;
+        padding: 0 14px;
+        font-size: 13px;
+      }
+      .button.link {
+        background: transparent;
+        border-color: transparent;
+        color: var(--primary);
+        text-decoration: underline;
+        padding: 0 8px;
+      }
+      .button.link:hover {
+        filter: brightness(1.2);
+      }
+      .spinner {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        border: 2px solid rgba(255,255,255,0.2);
+        border-top-color: var(--primary);
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+        margin-right: 8px;
+        vertical-align: middle;
+      }
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="prefs-shell">
+      <div class="prefs-header">
+        <h1>General</h1>
+        <p>Application settings and updates</p>
+      </div>
+
+      <div class="prefs-section">
+        <div class="version-row">
+          <div class="version-info">
+            <span class="version-label" id="version-label">Version</span>
+            <span class="version-value" id="version-value">Loading…</span>
+          </div>
+          <button id="btn-check-update" type="button" class="button primary small">
+            Check for updates
+          </button>
+        </div>
+
+        <div id="update-status" class="update-status"></div>
+        <div id="update-actions" class="update-actions" style="display:none;">
+          <button id="btn-download-update" type="button" class="button primary small">Download Update</button>
+          <button id="btn-dismiss-update" type="button" class="button secondary small">Dismiss</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/preferences.ts"></script>
+  </body>
+</html>

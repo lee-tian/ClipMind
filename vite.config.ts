@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import { resolve } from "path";
 
 export default defineConfig({
   root: "frontend",
@@ -14,5 +15,11 @@ export default defineConfig({
   build: {
     outDir: "../dist",
     emptyOutDir: true,
+    rollupOptions: {
+      input: {
+        main: resolve(__dirname, "frontend/index.html"),
+        settings: resolve(__dirname, "frontend/settings.html"),
+      },
+    },
   },
 });

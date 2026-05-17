@@ -44,3 +44,35 @@ vendor/**/Volume/Download/
 vendor/**/Volume/Temp/
 vendor/**/Volume/Cache/
 vendor/**/Volume/Data/
+
+# Security-sensitive files - NEVER commit these
+*.p12
+*.pfx
+*.key
+*.pem
+*.crt
+*.cer
+apple-cert.pem
+signing-key.pem
+
+# GitHub Actions secrets (should be set via repo secrets, never here)
+# Secrets file example (create as needed, but never commit):
+# .secrets
+# .env.local
+
+# Sparkle private key
+sparkle_private_key.pem
+
+# User data and caches
+~/Library/Application Support/ClipMind/
+~/Library/Caches/ClipMind/
+~/Library/Logs/ClipMind/
+
+# Downloaded videos and media
+视频/
+media/
+downloads/
+
+# WhisperX model cache
+.whisperx/
+models/

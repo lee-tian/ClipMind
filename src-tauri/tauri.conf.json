@@ -16,15 +16,33 @@
         "width": 900,
         "height": 700,
         "minWidth": 600,
-        "minHeight": 500
+        "minHeight": 500,
+        "center": true,
+        "resizable": true,
+        "fullscreen": false,
+        "decorations": true
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com; img-src 'self' data: asset: https:"
     }
   },
   "bundle": {
-    "active": false,
-    "targets": "all"
+    "active": true,
+    "targets": ["dmg", "app"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png"
+    ],
+    "category": "public.app-category.productivity",
+    "shortDescription": "Obsidian media downloader and WhisperX transcription workflow",
+    "longDescription": "ClipMind watches Obsidian text notes for Xiaohongshu and Douyin links, downloads the media, and adds WhisperX transcripts back into the note as Obsidian embeds.",
+    "macOS": {
+      "minimumSystemVersion": "13.0",
+      "frameworks": [],
+      "signingIdentity": "-",
+      "entitlements": "./entitlements.plist"
+    }
   }
 }

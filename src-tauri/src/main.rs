@@ -10,7 +10,7 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
 
 const TASK_EVENT: &str = "clipmind://task-event";
 
@@ -41,6 +41,22 @@ enum UiEvent {
     Error { message: String },
     #[serde(rename = "finished")]
     Finished { success: bool },
+}
+
+#[derive(Clone, Serialize)]
+struct UpdateInfo {
+    has_update: bool,
+    current_version: String,
+    latest_version: String,
+    release_url: String,
+    release_notes: String,
+}
+
+#[derive(Deserialize)]
+struct GithubRelease {
+    tag_name: String,
+    html_url: String,
+    body: Option<String>,
 }
 
 fn emit_event<T: Clone + Serialize>(app: &AppHandle, payload: T) {
@@ -244,7 +260,25 @@ fn get_downloader_settings_status() -> Result<DownloaderSettingsStatus, String> 
 }
 
 #[tauri::command]
-fn save_downloader_cookies(input: CookieInput) -> Result<DownloaderSettingsStatus, String> {
+fn save_downloader_cookies(
+    state: State<AppState>,
+    input: CookieInput,
+) -> Result<DownloaderSettingsStatus, String> {
+    let mut child_slot = state
+        .child
+        .lock()
+        .map_err(|_| "Task state lock is poisoned.".to_string())?;
+
+    if let Some(child) = child_slot.as_mut() {
+        if child.try_wait().map_err(|error| error.to_string())?.is_none() {
+            return Err(
+                "Stop or wait for the current task before changing downloader cookies.".to_string(),
+            );
+        }
+        *child_slot = None;
+    }
+    drop(child_slot);
+
     let root = project_root();
 
     if let Some(cookie) = input.xhs_cookie.as_deref().map(str::trim).filter(|v| !v.is_empty()) {
@@ -365,18 +399,231 @@ fn stop_task(app: AppHandle, state: State<AppState>) -> Result<(), String> {
     Ok(())
 }
 
+#[tauri::command]
+fn get_app_version() -> String {
+    option_env!("CARGO_PKG_VERSION")
+        .unwrap_or("0.0.0")
+        .to_string()
+}
+
+#[tauri::command]
+fn get_data_dir() -> String {
+    dirs::data_dir()
+        .map(|p| p.join("ClipMind").to_string_lossy().to_string())
+        .unwrap_or_else(|| "~/Library/Application Support/ClipMind".to_string())
+}
+
+#[tauri::command]
+fn get_logs_dir() -> String {
+    dirs::data_local_dir()
+        .map(|p| p.join("ClipMind").join("Logs").to_string_lossy().to_string())
+        .unwrap_or_else(|| "~/Library/Logs/ClipMind".to_string())
+}
+
+#[tauri::command]
+async fn check_update() -> Result<UpdateInfo, String> {
+    let current_version = option_env!("CARGO_PKG_VERSION").unwrap_or("0.0.0");
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(10))
+        .user_agent("ClipMind-App")
+        .build()
+        .map_err(|e| format!("Failed to create HTTP client: {e}"))?;
+
+    let response = client
+        .get("https://api.github.com/repos/emilyy-liew/ClipMind/releases/latest")
+        .send()
+        .await
+        .map_err(|e| format!("Failed to fetch latest release: {e}"))?;
+
+    if !response.status().is_success() {
+        return Err(format!("GitHub API returned status: {}", response.status()));
+    }
+
+    let release: GithubRelease = response
+        .json()
+        .await
+        .map_err(|e| format!("Failed to parse GitHub response: {e}"))?;
+
+    let latest_version = release.tag_name.trim_start_matches('v');
+    let has_update = version_compare(latest_version, current_version);
+
+    Ok(UpdateInfo {
+        has_update,
+        current_version: current_version.to_string(),
+        latest_version: release.tag_name,
+        release_url: release.html_url,
+        release_notes: release.body.unwrap_or_default(),
+    })
+}
+
+/// Returns true if latest > current
+fn version_compare(latest: &str, current: &str) -> bool {
+    let parse = |s: &str| {
+        s.split('.')
+            .filter_map(|p| p.parse::<u32>().ok())
+            .collect::<Vec<_>>()
+    };
+    let l = parse(latest);
+    let c = parse(current);
+    for i in 0..l.len().max(c.len()) {
+        let lv = l.get(i).copied().unwrap_or(0);
+        let cv = c.get(i).copied().unwrap_or(0);
+        if lv != cv {
+            return lv > cv;
+        }
+    }
+    false
+}
+
+fn show_settings_window(app: &AppHandle) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window("settings") {
+        let _ = window.set_focus();
+        return Ok(());
+    }
+
+    WebviewWindowBuilder::new(app, "settings", WebviewUrl::App("settings.html".into()))
+        .title("Settings")
+        .inner_size(640.0, 520.0)
+        .min_inner_size(520.0, 420.0)
+        .resizable(true)
+        .fullscreen(false)
+        .center()
+        .build()
+        .map_err(|e| format!("Failed to create settings window: {e}"))?;
+
+    Ok(())
+}
+
+fn build_menu(app: &AppHandle) -> Result<tauri::menu::Menu<tauri::Wry>, String> {
+    use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
+
+    let menu = Menu::new(app).map_err(|e| e.to_string())?;
+
+    // App menu (macOS)
+    #[cfg(target_os = "macos")]
+    {
+        let app_menu = Submenu::new(app, "ClipMind", true).map_err(|e| e.to_string())?;
+        let about = MenuItem::with_id(app, "about", "About ClipMind", true, None::<&str>).map_err(|e| e.to_string())?;
+        let settings = MenuItem::with_id(app, "settings", "Settings...", true, Some("CmdOrCtrl+,")).map_err(|e| e.to_string())?;
+        let check_updates = MenuItem::with_id(app, "check_updates", "Check for Updates...", true, None::<&str>).map_err(|e| e.to_string())?;
+        let sep = PredefinedMenuItem::separator(app).map_err(|e| e.to_string())?;
+        let quit = PredefinedMenuItem::quit(app, None).map_err(|e| e.to_string())?;
+
+        app_menu.append(&about).map_err(|e| e.to_string())?;
+        app_menu.append(&settings).map_err(|e| e.to_string())?;
+        app_menu.append(&check_updates).map_err(|e| e.to_string())?;
+        app_menu.append(&sep).map_err(|e| e.to_string())?;
+        app_menu.append(&quit).map_err(|e| e.to_string())?;
+        menu.append(&app_menu).map_err(|e| e.to_string())?;
+
+        // Edit menu
+        let edit_menu = Submenu::new(app, "Edit", true).map_err(|e| e.to_string())?;
+        edit_menu.append(&PredefinedMenuItem::undo(app, None).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        edit_menu.append(&PredefinedMenuItem::redo(app, None).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        edit_menu.append(&PredefinedMenuItem::separator(app).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        edit_menu.append(&PredefinedMenuItem::cut(app, None).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        edit_menu.append(&PredefinedMenuItem::copy(app, None).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        edit_menu.append(&PredefinedMenuItem::paste(app, None).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        edit_menu.append(&PredefinedMenuItem::select_all(app, None).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        menu.append(&edit_menu).map_err(|e| e.to_string())?;
+
+        // Window menu
+        let window_menu = Submenu::new(app, "Window", true).map_err(|e| e.to_string())?;
+        window_menu.append(&PredefinedMenuItem::minimize(app, None).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        window_menu.append(&PredefinedMenuItem::close_window(app, None).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        menu.append(&window_menu).map_err(|e| e.to_string())?;
+    }
+
+    Ok(menu)
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(AppState {
             child: Arc::new(Mutex::new(None)),
         })
+        .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![
             choose_folder,
             get_downloader_settings_status,
             save_downloader_cookies,
             start_task,
-            stop_task
+            stop_task,
+            get_app_version,
+            get_data_dir,
+            get_logs_dir,
+            check_update,
         ])
+        .setup(|app| {
+            let handle = app.handle().clone();
+            let menu = build_menu(&handle)?;
+            app.set_menu(menu).map_err(|e| e.to_string())?;
+
+            app.on_menu_event(move |app, event| {
+                match event.id().0.as_str() {
+                    "about" => {
+                        let _ = app.emit("menu-event", "about");
+                    }
+                    "settings" => {
+                        let _ = show_settings_window(app);
+                    }
+                    "check_updates" => {
+                        let _ = app.emit("menu-event", "check-for-updates");
+                    }
+                    _ => {}
+                }
+            });
+
+            // Auto-check for updates on startup
+            let app_handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(Duration::from_secs(3)).await;
+                if let Ok(update) = check_update_internal().await {
+                    if update.has_update {
+                        let _ = app_handle.emit("update-available", update);
+                    }
+                }
+            });
+
+            Ok(())
+        })
         .run(tauri::generate_context!())
         .expect("error while running ClipMind Tauri app");
+}
+
+async fn check_update_internal() -> Result<UpdateInfo, String> {
+    let current_version = option_env!("CARGO_PKG_VERSION").unwrap_or("0.0.0");
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(10))
+        .user_agent("ClipMind-App")
+        .build()
+        .map_err(|e| format!("Failed to create HTTP client: {e}"))?;
+
+    let response = client
+        .get("https://api.github.com/repos/emilyy-liew/ClipMind/releases/latest")
+        .send()
+        .await
+        .map_err(|e| format!("Failed to fetch latest release: {e}"))?;
+
+    if !response.status().is_success() {
+        return Err(format!("GitHub API returned status: {}", response.status()));
+    }
+
+    let release: GithubRelease = response
+        .json()
+        .await
+        .map_err(|e| format!("Failed to parse GitHub response: {e}"))?;
+
+    let latest_version = release.tag_name.trim_start_matches('v');
+    let has_update = version_compare(latest_version, current_version);
+
+    Ok(UpdateInfo {
+        has_update,
+        current_version: current_version.to_string(),
+        latest_version: release.tag_name,
+        release_url: release.html_url,
+        release_notes: release.body.unwrap_or_default(),
+    })
 }

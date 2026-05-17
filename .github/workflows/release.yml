@@ -1,0 +1,175 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      skip_signing:
+        description: 'Skip code signing and notarization'
+        required: false
+        default: 'false'
+
+env:
+  MACOS_SIGNING_IDENTITY: "${{ vars.MACOS_SIGNING_IDENTITY }}"
+  APPLE_TEAM_ID: "${{ vars.APPLE_TEAM_ID }}"
+  CODESIGN_IDENTITY: "${{ vars.CODESIGN_IDENTITY }}"
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-14
+            target: aarch64-apple-darwin
+
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install pip dependencies
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -e .
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
+      - name: Install pnpm dependencies
+        run: pnpm install
+
+      - name: Setup Rust
+        uses: dtolnay/rust-action@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Get Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Build Tauri app
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: v__VERSION__
+          releaseName: 'ClipMind v__VERSION__'
+          releaseBody: |
+            ## Download
+            Download the appropriate installer for your system.
+            
+            **For Apple Silicon Macs (M1/M2/M3):** Use the `.dmg` file labeled with `aarch64`
+            
+            **For Intel Macs:** Use the `.dmg` file labeled with `x86_64`
+            
+            **Universal (both architectures):** Use the `.dmg` file labeled with `universal`
+            
+            ## Installation
+            1. Download the `.dmg` file
+            2. Open the downloaded file
+            3. Drag ClipMind to Applications
+            4. On first launch, right-click and select "Open" to bypass Gatekeeper
+          releaseDraft: true
+          prerelease: false
+          skipSignBinaries: ${{ github.event.inputs.skip_signing || 'false' }}
+
+  notarize:
+    needs: build
+    runs-on: macos-14
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: clipmind-dmg
+          path: .
+
+      - name: Import Certificate
+        env:
+          CERTIFICATE: ${{ secrets.APPLE_DEVELOPER_CERTIFICATE_P12 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DEVELOPER_CERTIFICATE_PASSWORD }}
+        run: |
+          # Create variables
+          CERTIFICATE_PATH=$RUNNER_TEMP/certificate.p12
+          KEYCHAIN_PATH=$RUNNER_TEMP/app-signing.keychain-db
+
+          # Decode certificate
+          echo -n "$CERTIFICATE" | base64 --decode -o $CERTIFICATE_PATH
+
+          # Create keychain
+          security create-keychain -p "" $KEYCHAIN_PATH
+          security set-keychain-settings -lut 21600 $KEYCHAIN_PATH
+          security unlock-keychain -p "" $KEYCHAIN_PATH
+
+          # Import certificate
+          security import $CERTIFICATE_PATH -P "$CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k $KEYCHAIN_PATH
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "" $KEYCHAIN_PATH
+
+          # List codesign identities
+          security find-identity -v -p codesigning $KEYCHAIN_PATH
+
+      - name: Sign and Notarize
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          # Find the DMG file
+          DMG_FILE=$(find . -name "*.dmg" -type f | head -1)
+          echo "Found DMG: $DMG_FILE"
+
+          # Get bundle ID from app
+          APP_PATH=$(find . -name "ClipMind.app" -type d | head -1)
+          echo "Found app: $APP_PATH"
+
+          if [ -n "$APP_PATH" ]; then
+            # Sign the app
+            codesign --force --deep --options runtime --sign "${{ env.CODESIGN_IDENTITY }}" --entitlements src-tauri/entitlements.plist "$APP_PATH"
+
+            # Create dmg
+            rm -f "ClipMind-universal.dmg"
+            hdiutil create -volname ClipMind -srcfolder "$APP_PATH" -ov -format UDZO "ClipMind-universal.dmg"
+
+            # Sign dmg
+            codesign --force --sign "${{ env.CODESIGN_IDENTITY }}" "ClipMind-universal.dmg"
+
+            # Notarize
+            xcrun notarytool submit "ClipMind-universal.dmg" \
+              --apple-id "$APPLE_ID" \
+              --password "$APPLE_APP_SPECIFIC_PASSWORD" \
+              --team-id "$APPLE_TEAM_ID" \
+              --wait
+
+            # Staple
+            xcrun stapler staple "ClipMind-universal.dmg"
+
+            echo "NOTARIZATION_SUCCESS=true" >> $GITHUB_ENV
+          fi
+
+      - name: Upload signed artifacts
+        if: env.NOTARIZATION_SUCCESS == 'true'
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ needs.build.outputs.upload_url }}
+          asset_path: ./ClipMind-universal.dmg
+          asset_name: ClipMind-universal.dmg
+          asset_content_type: application/x-apple-diskimage

@@ -41,8 +41,17 @@ input {
   padding: 32px 0;
 }
 
+.settings-shell {
+  width: min(640px, calc(100vw - 40px));
+  padding: 24px 0;
+}
+
 .masthead {
   margin-bottom: 28px;
+}
+
+.compact-masthead {
+  margin-bottom: 18px;
 }
 
 .masthead h1 {
@@ -68,7 +77,7 @@ input {
 }
 
 .settings-panel {
-  margin-top: 20px;
+  margin-top: 0;
 }
 
 .section-heading {
